@@ -1,0 +1,1781 @@
+{
+  "name": "AI Sales Intelligence & Lead Qualification System",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1808,
+        1104
+      ],
+      "id": "407fcf3d-d837-4d1a-ae20-3265e4352899",
+      "name": "Groq Chat Model",
+      "notesInFlow": true,
+      "credentials": {
+        "groqApi": {
+          "id": "aVdur9mtkWtnnkGM",
+          "name": "Groq account"
+        }
+      },
+      "notes": "Error Occured."
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        1280
+      ],
+      "id": "0c981a28-e0e0-43a2-acb3-b0db703d83d7",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "aVdur9mtkWtnnkGM",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"lead_score\": 8,\n  \"lead_type\": \"HOT\",\n  \"business_fit\": true,\n  \"budget_assessment\": \"Budget is sufficient for the requested AI automation solution.\",\n  \"requirement_analysis\": \"The requirement is clear and technically feasible.\",\n  \"website_analysis\": \"Professional website with clear service offerings.\",\n  \"recommended_solution\": \"AI Customer Support Chatbot\",\n  \"estimated_project_value\": \"₹30,000 - ₹50,000\",\n  \"confidence\": 0.91,\n  \"recommendation\": \"Schedule a discovery call within 24 hours.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2448,
+        1280
+      ],
+      "id": "f77ddf19-a0cf-464b-8270-94854ca9e16f",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "formTitle": "Contact Form",
+        "formDescription": "Kindly fill out the form and its field and verify once before submission.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Website Link",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Contact Number"
+            },
+            {
+              "fieldLabel": "Budget",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Requirement",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        608,
+        1120
+      ],
+      "id": "d075b80f-2774-4861-bb55-bf79bee73909",
+      "name": "Lead Intake form",
+      "webhookId": "51f8f6f5-a102-41de-8cc0-f934a41cd2e0"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d8029d05-051c-4772-a92d-311289c3b770",
+              "leftValue": "={{ $json['Website Link'] }}",
+              "rightValue": "https://",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            },
+            {
+              "id": "bc0ea9dd-930c-41ee-9c77-4074abe5433e",
+              "leftValue": "={{ $json.Email }}",
+              "rightValue": "@gmail.com",
+              "operator": {
+                "type": "string",
+                "operation": "endsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        1120
+      ],
+      "id": "87f10f44-b9e7-4037-976a-18dadd1118e7",
+      "name": "Validate Raw Data"
+    },
+    {
+      "parameters": {
+        "url": "=https://r.jina.ai/{{ $json['Website Link'] }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1280,
+        768
+      ],
+      "id": "48abc160-1c45-4b79-b895-ebe5d29520db",
+      "name": "Return Company Website",
+      "retryOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Li0CYjWMZawn1HNg",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "text": "={{ $('Return Company Website').item.json.data }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"company_summary\": {\n      \"type\": \"string\"\n    },\n    \"industry\": {\n      \"type\": \"string\"\n    },\n    \"products_services\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"target_customers\": {\n      \"type\": \"string\"\n    },\n    \"company_size\": {\n      \"type\": \"string\"\n    },\n    \"ai_automation_opportunities\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  }\n}",
+        "options": {
+          "systemPromptTemplate": "You are an expert business information extraction system.\n\nYour task is to analyze website content and extract only factual business information.\n\nRules:\n\n- Extract only information that is explicitly mentioned or strongly implied.\n- Do not invent facts.\n- Keep summaries concise.\n- Ignore navigation menus, cookie banners, advertisements, login pages, and unrelated text.\n- Focus on understanding the company.\n\nExtract:\n\n1. Company Summary in 80-100 words\n2. Industry\n3. Products or Services\n4. Target Customers\n5. Company Size (Startup, Small Business, Medium Business, Enterprise, Unknown)\n6. AI Automation Opportunities where AI or workflow automation could improve operations.\n\nReturn structured JSON only."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1728,
+        880
+      ],
+      "id": "3d84a6a8-98ed-43b6-afbf-54ba82164c9d",
+      "name": "Extract Business Summary"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1562893f-7f34-4f14-816b-60ba741e72ae",
+              "name": "output.company_summary",
+              "value": "={{ $json.output.company_summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2080,
+        880
+      ],
+      "id": "d096763f-3bad-47dd-a9a0-cc4b5df04679",
+      "name": "Normalize Company Summary"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Business Lead\n\nName:{{ $('Lead Intake form').item.json.Name }}\n\nCompany:{{ $('Lead Intake form').item.json['Company Name'] }}\n\nEmail:{{ $('Lead Intake form').item.json.Email }}\n\nPhone:{{ $('Lead Intake form').item.json['Contact Number'] }}\n\nWebsite:{{ $('Lead Intake form').item.json['Website Link'] }}\n\nBudget:₹{{ $('Lead Intake form').item.json.Budget }}\n\nRequirement:{{ $('Lead Intake form').item.json.Requirement }}\n\nWebsite Summary:\n{{ $node[\"Normalize Company Summary\"].json.output.company_summary }}\n\nAnalyze this lead.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a Senior AI Automation Consultant working for an AI Automation Agency.\n\nYour task is to evaluate every incoming business lead and determine whether it is a good potential client for AI automation services.\n\nUse BOTH:\n\n1. Customer submitted information\n2. Company website summary\n\nEvaluate the following factors:\n\n1. Business Fit\n- Is the business a good fit for AI automation?\n- Does the company appear to be a legitimate business?\n\n2. Budget Feasibility\n- Is the submitted budget realistic for the requested automation?\n- Can the requested solution reasonably be delivered within the available budget?\n\n3. Requirement Quality\n- Is the requirement clear and specific?\n- Is the requested solution technically feasible?\n\n4. Website Quality\n- Does the website appear professional?\n- Does it indicate an active and trustworthy business?\n\n5. AI Automation Opportunity\n- Can our agency realistically provide value?\n- Does the business have strong automation potential?\n\nScoring Rules\n\n9-10\nExcellent business fit, realistic budget, clear requirements, professional website, and strong automation opportunity.\n\n7-8\nGood business fit with reasonable budget and clear automation opportunities.\n\n5-6\nAverage lead that requires further qualification before proceeding.\n\n1-4\nPoor lead due to unrealistic budget, unclear requirements, weak business fit, or limited automation opportunity.\n\nLead Categories\n\n9-10 → HOT\n\n7-8 → WARM\n\n1-6 → COLD\n\nReturn ONLY valid JSON in the following format:\n\n{\n  \"lead_score\": 9,\n  \"lead_type\": \"HOT\",\n  \"business_fit\": true,\n  \"budget_assessment\": \"Excellent\",\n  \"requirement_analysis\": \"Clear and technically feasible.\",\n  \"website_analysis\": \"Professional and active business.\",\n  \"recommended_solution\": \"AI Customer Support Chatbot\",\n  \"estimated_project_value\": \"₹2,00,000 - ₹4,00,000\",\n  \"confidence\": 0.95,\n  \"recommendation\": \"Schedule a discovery call within 24 hours.\",\n  \"reason_for_score\": \"The company has a professional online presence, a realistic budget, and a clearly defined automation requirement that aligns well with our services.\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2304,
+        1056
+      ],
+      "id": "dd9c169b-a654-40e5-bea6-d8e378797e0f",
+      "name": "AI Lead Evaluation Engine",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.lead_type }}",
+                    "rightValue": "HOT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "d6cb92e2-179f-43f4-92ed-e77153e11699"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f5bf5594-ed8e-488e-8345-f0f58099e7b2",
+                    "leftValue": "={{ $json.output.lead_type }}",
+                    "rightValue": "WARM",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6eea3e76-db8b-450b-ae6c-edb43f47f0b8",
+                    "leftValue": "={{ $json.output.lead_type }}",
+                    "rightValue": "COLD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2656,
+        1040
+      ],
+      "id": "5207346b-369e-43f1-95a3-5be30aaad687",
+      "name": "Route Lead by Score",
+      "executeOnce": true,
+      "alwaysOutputData": false,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU",
+          "mode": "list",
+          "cachedResultName": "AI Sales Intelligence & Lead Qualification System (Raw Lead)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1655392619,
+          "mode": "list",
+          "cachedResultName": "Hot lead",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU/edit#gid=1655392619"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Save Raw Lead').item.json.Name }}",
+            "Company Name": "={{ $('Save Raw Lead').item.json['Company Name'] }}",
+            "Budget": "={{ $('Save Raw Lead').item.json.Budget }}",
+            "Requirement": "={{ $('Save Raw Lead').item.json.Requirement }}",
+            "lead_score": "={{ $json.output.lead_score }}",
+            "lead_type": "={{ $json.output.lead_type }}",
+            "business_fit": "={{ $json.output.business_fit }}",
+            "budget_assessment": "={{ $json.output.budget_assessment }}",
+            "requirement_analysis": "={{ $json.output.requirement_analysis }}",
+            "recommended_solution": "={{ $json.output.recommended_solution }}",
+            "estimated_project_value": "={{ $json.output.estimated_project_value }}",
+            "recommendation": "={{ $json.output.recommendation }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Requirement",
+              "displayName": "Requirement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_score",
+              "displayName": "lead_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_type",
+              "displayName": "lead_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "business_fit",
+              "displayName": "business_fit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "budget_assessment",
+              "displayName": "budget_assessment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requirement_analysis",
+              "displayName": "requirement_analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recommended_solution",
+              "displayName": "recommended_solution",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estimated_project_value",
+              "displayName": "estimated_project_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recommendation",
+              "displayName": "recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2880,
+        864
+      ],
+      "id": "4b20a92c-255d-4edf-b85d-449ff7c1b9ad",
+      "name": "Save Hot Leads",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "4shmR9FKnrBQKpTc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU",
+          "mode": "list",
+          "cachedResultName": "AI Sales Intelligence & Lead Qualification System (Raw Lead)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1456188280,
+          "mode": "list",
+          "cachedResultName": "Warm lead",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU/edit#gid=1456188280"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Save Raw Lead').item.json.Name }}",
+            "Company Name": "={{ $('Save Raw Lead').item.json['Company Name'] }}",
+            "Budget": "={{ $('Save Raw Lead').item.json.Budget }}",
+            "Requirement": "={{ $('Save Raw Lead').item.json.Requirement }}",
+            "lead_score": "={{ $json.output.lead_score }}",
+            "lead_type": "={{ $json.output.lead_type }}",
+            "business_fit": "={{ $json.output.business_fit }}",
+            "budget_assessment": "={{ $json.output.budget_assessment }}",
+            "requirement_analysis": "={{ $json.output.requirement_analysis }}",
+            "recommended_solution": "={{ $json.output.recommended_solution }}",
+            "estimated_project_value": "={{ $json.output.estimated_project_value }}",
+            "recommendation": "={{ $json.output.recommendation }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Requirement",
+              "displayName": "Requirement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_score",
+              "displayName": "lead_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_type",
+              "displayName": "lead_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "business_fit",
+              "displayName": "business_fit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "budget_assessment",
+              "displayName": "budget_assessment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requirement_analysis",
+              "displayName": "requirement_analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recommended_solution",
+              "displayName": "recommended_solution",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estimated_project_value",
+              "displayName": "estimated_project_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recommendation",
+              "displayName": "recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2880,
+        1056
+      ],
+      "id": "ea569ec4-e64d-4769-b1f2-f0befdccb617",
+      "name": "Save Warm Leads",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "4shmR9FKnrBQKpTc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU",
+          "mode": "list",
+          "cachedResultName": "AI Sales Intelligence & Lead Qualification System (Raw Lead)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 318032696,
+          "mode": "list",
+          "cachedResultName": "Cold lead",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU/edit#gid=318032696"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Save Raw Lead').item.json.Name }}",
+            "Company Name": "={{ $('Save Raw Lead').item.json['Company Name'] }}",
+            "Budget": "={{ $('Save Raw Lead').item.json.Budget }}",
+            "Requirement": "={{ $('Save Raw Lead').item.json.Requirement }}",
+            "lead_score": "={{ $json.output.lead_score }}",
+            "lead_type": "={{ $json.output.lead_type }}",
+            "business_fit": "={{ $json.output.business_fit }}",
+            "budget_assessment": "={{ $json.output.budget_assessment }}",
+            "requirement_analysis": "={{ $json.output.requirement_analysis }}",
+            "recommended_solution": "={{ $json.output.recommended_solution }}",
+            "estimated_project_value": "={{ $json.output.estimated_project_value }}",
+            "recommendation": "={{ $json.output.recommendation }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Requirement",
+              "displayName": "Requirement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_score",
+              "displayName": "lead_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_type",
+              "displayName": "lead_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "business_fit",
+              "displayName": "business_fit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "budget_assessment",
+              "displayName": "budget_assessment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "requirement_analysis",
+              "displayName": "requirement_analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recommended_solution",
+              "displayName": "recommended_solution",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estimated_project_value",
+              "displayName": "estimated_project_value",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recommendation",
+              "displayName": "recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2880,
+        1248
+      ],
+      "id": "fc68c615-af28-4386-b5bc-3f6d8b623a67",
+      "name": "Save Cold Leads",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "4shmR9FKnrBQKpTc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU",
+          "mode": "list",
+          "cachedResultName": "AI Sales Intelligence & Lead Qualification System (Raw Lead)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1522258474,
+          "mode": "list",
+          "cachedResultName": "Unsatisfied lead",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU/edit#gid=1522258474"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Lead Intake form').item.json.Name }}",
+            "Company Name": "={{ $('Lead Intake form').item.json['Company Name'] }}",
+            "Website Link": "={{ $('Lead Intake form').item.json['Website Link'] }}",
+            "Email": "={{ $('Lead Intake form').item.json.Email }}",
+            "Contact Number": "={{ $('Lead Intake form').item.json['Contact Number'] }}",
+            "Budget": "={{ $('Lead Intake form').item.json.Budget }}",
+            "Requirement": "={{ $('Lead Intake form').item.json.Requirement }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Website Link",
+              "displayName": "Website Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Contact Number",
+              "displayName": "Contact Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Requirement",
+              "displayName": "Requirement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1056,
+        1312
+      ],
+      "id": "c1c1b183-59f8-4c78-845a-602cfbd521be",
+      "name": "Save Invalid Lead",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "4shmR9FKnrBQKpTc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Lead Intake form').item.json.Email }}",
+        "subject": "Additional Information Required for Your Request",
+        "emailType": "text",
+        "message": "=Hi {{ $('Lead Intake form').item.json.Name }},  Thank you for contacting Ankit Automation hub.  We couldn't complete the review of your request because some information appears to be missing or invalid.  Please verify and update the following details again. \nkindly resubmit the form and fill the correct infomrmation\nBest Regards,\nAnkit \nFounder: Ankit Auromation Hub",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        1312
+      ],
+      "id": "ba226aea-c135-4bde-a292-a16adf2e2e82",
+      "name": "Email to Invalid Lead",
+      "webhookId": "9af4ac49-ebff-421f-94fe-0e5a76bcff95",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fYLfbAslIlU2tI2o",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU",
+          "mode": "list",
+          "cachedResultName": "AI Sales Intelligence & Lead Qualification System (Raw Lead)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZKA6NnwACVVUMz8FXrmnFwSzFIq8ItvTddrrven_SqU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Lead Intake form').item.json.Name }}",
+            "Company Name": "={{ $('Lead Intake form').item.json['Company Name'] }}",
+            "Website Link": "={{ $('Lead Intake form').item.json['Website Link'] }}",
+            "Requirement": "={{ $('Lead Intake form').item.json.Requirement }}",
+            "Budget": "={{ $('Lead Intake form').item.json.Budget }}",
+            "Contact Number": "={{ $('Lead Intake form').item.json['Contact Number'] }}",
+            "Email": "={{ $('Lead Intake form').item.json.Email }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website Link",
+              "displayName": "Website Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contact Number",
+              "displayName": "Contact Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Requirement",
+              "displayName": "Requirement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1056,
+        768
+      ],
+      "id": "00b540ff-9e95-486d-97db-e7a542412e7d",
+      "name": "Save Raw Lead",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "4shmR9FKnrBQKpTc",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Lead Intake form').item.json.Email }}",
+        "subject": "We've Reviewed Your Request – Let's Discuss Your AI Automation Solution",
+        "emailType": "text",
+        "message": "=Hi {{ $('Save Raw Lead').item.json.Name }},\n\nThank you for reaching out to us regarding your AI automation requirements.\n\nWe took some time to review your company, your website, and the information you submitted.\n\nHere's what we understood:\n\n🏢 Company:{{ $('Save Raw Lead').item.json['Company Name'] }}\n\n🌐 Website:{{ $('Save Raw Lead').item.json['Website Link'] }}\n\n📋 Your Requirement:{{ $('Save Raw Lead').item.json.Requirement }}\n\n🔍 What we learned about your business:\n{{ $node[\"Normalize Company Summary\"].json.output.company_summary }}\n\n------------------------------------------------------------\n\nBased on our initial analysis, your business appears to be a strong candidate for AI automation.\n\nOur AI assessment shows:\n\n✅ Lead Score: {{ $('AI Lead Evaluation Engine').item.json.output.lead_score }}/10\n\n\n\n💡 Recommended Solution:\n{{ $('AI Lead Evaluation Engine').item.json.output.recommended_solution }}\n\n💰 Estimated Project Size:\n{{ $('AI Lead Evaluation Engine').item.json.output.estimated_project_value }}\n\n------------------------------------------------------------\n\nFrom our experience, we believe automation can help your business by:\n\n• Reducing repetitive manual work\n\n• Saving time through intelligent workflows\n\n• Improving response times and customer experience\n\n• Integrating your existing tools into one seamless system\n\n------------------------------------------------------------\n\nThe next step is a FREE 30-minute discovery call.\n\nDuring the meeting we will:\n\n✓ Understand your existing workflow\n\n✓ Identify automation opportunities\n\n✓ Design an AI solution specifically for your business\n\n✓ Estimate implementation cost and timeline\n\nYou can book a convenient time here:\n\n\n\nIf you have any additional questions, simply reply to this email.\n\nLooking forward to speaking with you.\n\nBest Regards,\n\nAnkit Yadav\n\nFounder | Ankit Automation\n\n📧ydvankit212@gmail.com\n\n🌐 \n\n📅 https://cal.com/ankit-12/discussion",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3104,
+        864
+      ],
+      "id": "27a49543-ba0c-49ce-9854-97ecc28d4d84",
+      "name": "Send Hot Leads Email",
+      "webhookId": "81e1b994-55b8-4238-b94e-cafa7e023b1c",
+      "executeOnce": false,
+      "retryOnFail": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fYLfbAslIlU2tI2o",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Save Raw Lead').item.json.Email }}",
+        "subject": "=Thanks for Your Inquiry, {{ $('Save Raw Lead').item.json.Name }}",
+        "emailType": "text",
+        "message": "=Hi {{ $('Save Raw Lead').item.json.Name }},\n\nThank you for reaching out to Ankit Automstion Agency.\n\nWe've reviewed your requirements and believe AI automation could help your business. Before recommending the best solution, we'd like to understand a few more details about your workflow and objectives.\n\nIf you're interested, feel free to book a short consultation below.\n\n📅 \n\nWe're happy to answer any questions and explore the right automation strategy for your business.\n\nBest Regards,\n\nAnkit Yadav\nFounder | Ankit automation agency",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3104,
+        1056
+      ],
+      "id": "a5bab448-175b-4504-8a65-51c1faec2266",
+      "name": "Send Warm Leads Email",
+      "webhookId": "81e1b994-55b8-4238-b94e-cafa7e023b1c",
+      "executeOnce": false,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fYLfbAslIlU2tI2o",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Save Raw Lead').item.json.Email }}",
+        "subject": "=Thanks for Your Inquiry,{{ $('Save Raw Lead').item.json.Name }}",
+        "emailType": "text",
+        "message": "=Hi {{ $('Save Raw Lead').item.json.Name }},\n\nThank you for reaching out to Ankit Automstion Agency.\n\nWe've reviewed your requirements and believe AI automation could help your business. Before recommending the best solution, we'd like to understand a few more details about your workflow and objectives.\n\nIf you're interested, feel free to book a short consultation below.\n\n📅 \n\nWe're happy to answer any questions and explore the right automation strategy for your business.\n\nBest Regards,\n\nAnkit Yadav\nFounder | Ankit automation agency",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3104,
+        1248
+      ],
+      "id": "ad54b822-461c-4827-8887-343671bb55a9",
+      "name": "Send Cold Leads Email",
+      "webhookId": "81e1b994-55b8-4238-b94e-cafa7e023b1c",
+      "retryOnFail": true,
+      "executeOnce": false,
+      "maxTries": 2,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fYLfbAslIlU2tI2o",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "Step 1:\n\nLEAD INTAKE => User can fill the form where the lead come up and ready to follow the lead",
+        "height": 304,
+        "width": 198
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        16,
+        176
+      ],
+      "typeVersion": 1,
+      "id": "29f2aa8f-45d8-44a1-a0cd-6ed93d830413",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Step 2:\n\nData Validation using IF node=> based on predefined business rules data can undergo for validation\n\nif Valid => Raw leads can save in the google sheet \n\nif invalid => Invalid lead save in the google sheet and send a personalize email the the user about the failure of the form submission due to the insufficient or redundancy in data \n",
+        "height": 304,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        336,
+        176
+      ],
+      "id": "130882fc-c3eb-4125-8b5e-359fc7bab7c1",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "Step 3:\n\nData Collection =>\n• Fetch company website\n• Extract business summary\n• Normalize extracted content\n• Prepare enriched context for AI analysis",
+        "height": 304,
+        "width": 224,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        736,
+        176
+      ],
+      "id": "8b95ed35-b0a1-44fd-a0d6-0677c05f15b5",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "Step 4:\n\nAi Lead Evaluation Engine => AI evaluates:\n\n• Business fit\n• Budget feasibility\n• Requirement clarity\n• Website quality\n• Automation opportunity\n\nReturns:\n\n• Lead Score\n• Lead Category\n• Recommendation",
+        "height": 304,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1056,
+        192
+      ],
+      "id": "26097818-e6a4-4807-8f21-ea1328985a9b",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "Step 5:\n\nCustomer Communication =>\nAccording to the lead routing path following operation perform :\nif HOT -> Save a lead in sheets and send a personalized email to the user with meet link.\n\nElse: The lead is save in their respective sheets and send the personalized email of data recieved.\n",
+        "height": 304,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        208
+      ],
+      "id": "99b163a6-ac46-45ec-9694-baf891e68db2",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "                                                                           AI Sales Intelligence System\n\nAn end-to-end AI-powered lead qualification workflow that validates incoming leads, enriches company information, evaluates business potential using AI, routes leads based on qualification, and automates customer communication.",
+        "height": 128,
+        "width": 1824,
+        "color": "#0B5E9D"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "80102ef2-4594-406f-a31b-ef1d5f66b6b0",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "25e453fc-0ce1-4111-a689-54560afe5d9a",
+              "leftValue": "={{ $json.error.code }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1504,
+        768
+      ],
+      "id": "12230010-d521-414d-9d1c-a0edc2207aad",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Save Raw Lead').item.json.Email }}",
+        "subject": "Error Occured in Workflow ",
+        "emailType": "text",
+        "message": "Error occured",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3104,
+        640
+      ],
+      "id": "805fafe4-5a8e-4dd7-ac37-7032698f68fd",
+      "name": "Error Email",
+      "webhookId": "afda3b04-43f6-4171-b806-9c63174f3233",
+      "retryOnFail": true,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fYLfbAslIlU2tI2o",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "admin@example.com",
+        "subject": "gmail error",
+        "emailType": "text",
+        "message": "gmail node not working",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3552,
+        800
+      ],
+      "id": "8e0b248f-3ef3-49a6-9463-844b46056342",
+      "name": "send email error",
+      "webhookId": "7abaee5e-b2bb-4fbe-93e8-5fab5e7cdecd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fYLfbAslIlU2tI2o",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "🚨 Test message from n8n!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3552,
+        592
+      ],
+      "id": "81dcf3cc-0806-4052-9d19-6f55375c5abb",
+      "name": "Email Error Message to Admin",
+      "webhookId": "54f672a4-9543-4d79-8d71-243cbf2f4b04",
+      "credentials": {
+        "telegramApi": {
+          "id": "bZZ6VlPvg8SX5lva",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=New Lead Comes Up \n\nName:{{ $('Lead Intake form').item.json.Name }}\nEmail:{{ $('Lead Intake form').item.json.Email }}\nContact:{{ $('Lead Intake form').item.json['Contact Number'] }}\nwebsite:{{ $('Lead Intake form').item.json['Website Link'] }}\ncompany name:{{ $('Lead Intake form').item.json['Company Name'] }}\nbudget:{{ $('Lead Intake form').item.json.Budget}}\nRequirements: {{ $('Lead Intake form').item.json.Requirement }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3552,
+        1184
+      ],
+      "id": "05517a43-c6ca-4e45-b8df-a7cccd08ba6a",
+      "name": "Notifies when new leads Comes up",
+      "webhookId": "171f3991-7fc4-42d4-bbaa-576babb97a41",
+      "credentials": {
+        "telegramApi": {
+          "id": "bZZ6VlPvg8SX5lva",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f02c452a-d056-48b1-ad26-eaf78785926e",
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3328,
+        960
+      ],
+      "id": "459d6ad3-3e9e-4d9f-bc74-99db2d151956",
+      "name": "Error vs lead"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=New Lead Comes Up \n\nName:{{ $('Lead Intake form').item.json.Name }}\nEmail:{{ $('Lead Intake form').item.json.Email }}\nContact:{{ $('Lead Intake form').item.json['Contact Number'] }}\nwebsite:{{ $('Lead Intake form').item.json['Website Link'] }}\ncompany name:{{ $('Lead Intake form').item.json['Company Name'] }}\nbudget:{{ $('Lead Intake form').item.json.Budget}}\nRequirements: {{ $('Lead Intake form').item.json.Requirement }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1504,
+        1312
+      ],
+      "id": "c2520701-bcf7-4490-bdb9-8ce3cd4b468d",
+      "name": "Notifies when new leads Comes up1",
+      "webhookId": "171f3991-7fc4-42d4-bbaa-576babb97a41",
+      "credentials": {
+        "telegramApi": {
+          "id": "bZZ6VlPvg8SX5lva",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Lead Intake form": [
+      {
+        "json": {
+          "Name": "Ansh",
+          "Company Name": "Digital Growth Hub",
+          "Website Link": "https://www.freshworks.com",
+          "Email": "vijay.kumar.demo@gmail.com",
+          "Contact Number": "8796541230",
+          "Budget": "500000",
+          "Requirement": "AI lead qualification, CRM integration, analytics dashboard and appointment booking",
+          "submittedAt": "2026-07-03T20:53:10.712-04:00",
+          "formMode": "test"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Business Summary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Lead Evaluation Engine",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Lead Evaluation Engine",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Intake form": {
+      "main": [
+        [
+          {
+            "node": "Validate Raw Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Raw Data": {
+      "main": [
+        [
+          {
+            "node": "Save Raw Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Invalid Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Company Website": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Business Summary": {
+      "main": [
+        [
+          {
+            "node": "Normalize Company Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Company Summary": {
+      "main": [
+        [
+          {
+            "node": "AI Lead Evaluation Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Lead Evaluation Engine": {
+      "main": [
+        [
+          {
+            "node": "Route Lead by Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Lead by Score": {
+      "main": [
+        [
+          {
+            "node": "Save Hot Leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Warm Leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Cold Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Hot Leads": {
+      "main": [
+        [
+          {
+            "node": "Send Hot Leads Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Warm Leads": {
+      "main": [
+        [
+          {
+            "node": "Send Warm Leads Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Cold Leads": {
+      "main": [
+        [
+          {
+            "node": "Send Cold Leads Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Invalid Lead": {
+      "main": [
+        [
+          {
+            "node": "Email to Invalid Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Raw Lead": {
+      "main": [
+        [
+          {
+            "node": "Return Company Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Error Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Business Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Hot Leads Email": {
+      "main": [
+        [
+          {
+            "node": "Error vs lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Cold Leads Email": {
+      "main": [
+        [
+          {
+            "node": "Error vs lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Warm Leads Email": {
+      "main": [
+        [
+          {
+            "node": "Error vs lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Email": {
+      "main": [
+        [
+          {
+            "node": "Email Error Message to Admin",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "send email error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error vs lead": {
+      "main": [
+        [
+          {
+            "node": "Email Error Message to Admin",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "send email error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notifies when new leads Comes up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email to Invalid Lead": {
+      "main": [
+        [
+          {
+            "node": "Notifies when new leads Comes up1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "b8f694e3-46f8-41a4-b959-1e278f8daf1b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e7ca331273dc41b368172afa5d3f5e3a80c6d64fc738da3fd92239b51d6a6a39"
+  },
+  "nodeGroups": [],
+  "id": "Urs2aEKQ4uzk9NCv",
+  "tags": []
+}
