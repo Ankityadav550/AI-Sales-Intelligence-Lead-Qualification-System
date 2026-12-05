@@ -1,169 +1,267 @@
 # AI Sales Intelligence & Lead Qualification Platform
 
-Full-stack **AI Automation Agency Website** and **AI Sales Intelligence Admin Platform** powered by **Next.js 15 (App Router)**, **TypeScript**, **n8n**, and **Supabase PostgreSQL** (with automatic local JSON persistence and Demo Mode fallback).
+An AI-powered lead management platform that combines a public agency website with an authenticated sales operations dashboard. The system captures leads, enriches and qualifies them through an n8n automation workflow, stores results, and provides real-time analytics and reporting.
 
 ![n8n Lead Qualification Workflow](docs/images/workflow.png)
 
----
+## Highlights
 
-## Architecture Overview
+- **Public lead capture** with validated, sanitized forms
+- **AI lead qualification** with HOT, WARM, and COLD classifications
+- **n8n automation pipeline** for research, analysis, notifications, and callbacks
+- **Supabase PostgreSQL storage** with an isolated local JSON fallback
+- **Demo Mode** for evaluating the platform without external services
+- **Protected admin dashboard** with signed session authentication
+- **Real-time updates** through Server-Sent Events
+- **Execution telemetry** for workflow stages, logs, failures, and activity
 
-The application combines two tightly integrated surfaces in a single Next.js codebase:
+## System Overview
 
-1. **Public Agency Website** (`/`, `/services`, `/about`, `/contact`, `/thank-you`, `/privacy`)
-   - Dark-themed SaaS agency site with responsive hero workflow visualization, service catalog, and sanitized public lead intake (`POST /api/submit-lead`) that never leaks internal AI scoring or admin data.
-2. **Authenticated Admin Operations Panel** (`/admin/login`, `/dashboard`, `/leads`, `/analyze`, `/workflow`, `/analytics`, `/activity`, `/settings`)
-   - Protected by signed `HttpOnly` session cookies (`middleware.ts` + `/api/admin/auth/*`) or `x-admin-secret` header for programmatic access.
-   - Real-time metrics, lead scoring & AI analysis views, React Flow workflow stage visualizer, email & automation activity logs, and health diagnostics.
-3. **n8n AI Qualification Pipeline** (`n8n/`)
-   - Receives leads via webhook, validates submissions, scrapes and summarizes company websites, scores leads (`HOT` / `WARM` / `COLD` on a `1–10` scale), logs to Google Sheets, sends Gmail & Telegram alerts, and posts structured results or failures back to Next.js (`/api/webhooks/n8n/*`).
+The application provides two connected experiences:
 
----
+### Public Website
 
-## Project Structure
+- Agency landing page
+- Services and company information
+- Public contact and lead submission
+- Thank-you and privacy pages
+- No exposure of internal lead scores or operational data
+
+### Admin Operations Dashboard
+
+- Lead management and lead-detail views
+- AI qualification analysis
+- KPI, conversion, funnel, and category analytics
+- Interactive workflow visualization
+- Email and automation activity history
+- n8n status and integration settings
+
+## Technology Stack
+
+| Area | Technology |
+| --- | --- |
+| Framework | Next.js 15 App Router |
+| Language | TypeScript |
+| UI | React 19, Tailwind CSS, Radix UI |
+| Visualization | Recharts, React Flow |
+| Automation | n8n |
+| Database | Supabase PostgreSQL or local JSON persistence |
+| Validation | Zod |
+| Forms | React Hook Form |
+
+## Repository Structure
 
 ```text
-.
-├── app/
-│   ├── (public pages)         # /, /services, /about, /contact, /thank-you, /privacy
-│   ├── (admin pages)          # /admin/login, /dashboard, /leads, /leads/[id], /analyze, /workflow, /analytics, /activity, /settings
-│   └── api/
-│       ├── admin/auth/        # login, logout, status
-│       ├── dashboard/         # stats, summary, charts, SSE stream
-│       ├── leads/             # CRUD, analysis, retry, status updates
-│       ├── submit-lead/       # Public & admin sanitized intake endpoint
-│       ├── webhooks/n8n/      # /api/webhooks/n8n, /completed, /failed
-│       └── workflows/         # execution & status telemetry endpoints
-├── components/
-│   ├── analysis/              # Lead AI breakdown & score gauge components
-│   ├── analytics/             # Analytics charts grid
-│   ├── dashboard/             # KPI cards, charts, recent leads & activity feed
-│   ├── layout/                # Admin AppShell, Header, Sidebar
-│   ├── public/                # Public navbar, footer, shell, workflow visual
-│   ├── ui/                    # Reusable Radix/Tailwind UI primitives
-│   └── workflow/              # React Flow interactive pipeline canvas
-├── docs/
-│   ├── images/workflow.png    # n8n workflow architecture diagram
-│   ├── n8n-setup.md           # Credential, Docker/host, & webhook setup guide
-│   └── n8n-node-reference.md  # Node-by-node n8n workflow documentation
-├── lib/
-│   ├── analytics/             # Funnel, score, and revenue calculations
-│   ├── data/                  # Public agency copy & service definitions
-│   ├── database/              # Repository abstraction (Supabase + .data/db.json)
-│   ├── demo/                  # Demo simulator & seed helpers
-│   ├── n8n/                   # Webhook client, response mapper, callback handlers
-│   ├── realtime/              # In-memory SSE event bus
-│   ├── security/              # Session cookie auth & rate limiter
-│   ├── validation/            # Zod schemas for leads & n8n callbacks
-│   └── workflow/              # Pipeline stage metadata
-├── n8n/                       # Sanitized importable n8n workflow JSON templates
-├── supabase/
-│   └── migrations/            # PostgreSQL schema (001_initial_schema.sql)
-├── tests/
-│   └── callback-integration.test.mjs  # End-to-end integration test suite
-├── types/                     # Shared TypeScript interfaces
-├── middleware.ts              # Route & API authentication guard
-├── .env.example               # Server environment variable template
-└── package.json
+app/              Public pages, admin pages, and API routes
+components/       Shared UI and feature components
+docs/             n8n setup and node documentation
+lib/              Database, n8n, security, analytics, and validation logic
+n8n/              Importable n8n workflow JSON files
+supabase/         PostgreSQL migrations
+tests/            Integration tests
+types/            Shared TypeScript types
+middleware.ts     Admin route and API authentication
 ```
 
----
+## Qualification Workflow
 
-## Routes & API Endpoints
+1. A lead is submitted through the public website or admin interface.
+2. The Next.js API validates the request and stores the initial lead record.
+3. The lead payload is sent to the configured n8n webhook.
+4. n8n extracts company context and evaluates fit, budget, requirements, and website data.
+5. The workflow assigns a score from 1 to 10 and a HOT, WARM, or COLD category.
+6. n8n sends a completion or failure callback to Next.js.
+7. The dashboard updates the lead record and workflow activity.
 
-### Public Pages
-- `/` — Agency landing page with interactive workflow preview
-- `/services` — AI automation & sales engineering services
-- `/about` — Agency overview and methodology
-- `/contact` — Public project intake form (`POST /api/submit-lead`)
-- `/thank-you`, `/privacy` — Confirmation and privacy policy pages
+When `N8N_WEBHOOK_URL` is not configured, the authenticated admin lead endpoint can generate deterministic Demo Mode results. Without a Supabase connection, the application uses `.data/db.json` for local persistence.
 
-### Admin Pages (Authentication Required)
-- `/admin/login` — Administrator sign-in
-- `/dashboard` — Executive KPIs, score/category charts, recent leads, live activity feed
-- `/leads` & `/leads/[id]` — Searchable/filterable CRM table, CSV export, and full AI evaluation detail
-- `/analyze` — Internal lead submission & live processing monitor
-- `/workflow` — Interactive React Flow n8n pipeline stage monitor
-- `/analytics` — Conversion funnel, budget tiers, and AI metrics
-- `/activity` — Email delivery logs and chronological automation timeline
-- `/settings` — n8n webhook connectivity checks, database mode, and security status
+## Prerequisites
 
-### Webhook & Core API Routes
-- `POST /api/submit-lead` — Validates & saves lead, triggers `N8N_WEBHOOK_URL` (or Demo simulator if unconfigured)
-- `POST /api/webhooks/n8n` — Unified callback router (`completed` / `failed`) verified with `x-callback-secret`
-- `POST /api/webhooks/n8n/completed` — Completion callback handler (`GET` returns readiness JSON)
-- `POST /api/webhooks/n8n/failed` — Failure callback handler (`GET` returns readiness JSON)
+- Node.js 20 or later
+- npm
+- An n8n instance for live workflow processing
+- A Supabase project for persistent production storage, optional for local development
 
----
+## Installation
 
-## Tech Stack
-
-- **Framework:** Next.js 15.3+ (App Router), React 19, TypeScript
-- **Styling & UI:** Tailwind CSS, Radix UI, Framer Motion, Lucide Icons, Sonner
-- **Visualization:** Recharts, React Flow (`@xyflow/react`)
-- **Validation & Forms:** Zod, React Hook Form
-- **Automation & Database:** n8n Webhooks & REST API, Supabase PostgreSQL (`@supabase/supabase-js`) with local `.data/db.json` fallback
-
----
-
-## Getting Started
-
-### 1. Install Dependencies
+1. Clone the repository:
 
 ```bash
-npm install
+git clone https://github.com/Ankityadav550/AI-Sales-Intelligence-Lead-Qualification-System.git
+cd AI-Sales-Intelligence-Lead-Qualification-System
 ```
 
-### 2. Configure Environment Variables
+2. Install dependencies:
 
-Copy `.env.example` to `.env.local` and set at least `ADMIN_PASSWORD`:
+```bash
+npm ci
+```
+
+3. Create the local environment file:
+
+```bash
+Copy-Item .env.example .env.local
+```
+
+On macOS or Linux:
 
 ```bash
 cp .env.example .env.local
 ```
 
-| Variable | Purpose | Required |
+4. Set the required values in `.env.local`:
+
+```env
+ADMIN_PASSWORD=replace-with-a-strong-password
+ADMIN_SESSION_SECRET=replace-with-a-long-random-secret
+ADMIN_API_SECRET=replace-with-an-api-secret
+N8N_CALLBACK_SECRET=replace-with-a-shared-callback-secret
+```
+
+Restart the development server after changing environment variables.
+
+## Environment Configuration
+
+| Variable | Required | Description |
 | --- | --- | --- |
-| `ADMIN_PASSWORD` | Password for `/admin/login` dashboard access | Yes (for admin UI) |
-| `ADMIN_SESSION_SECRET` | Optional dedicated HMAC key for session cookies | No |
-| `ADMIN_API_SECRET` | Optional `x-admin-secret` header for API automation/tests | No |
-| `N8N_WEBHOOK_URL` | Full n8n Webhook Trigger URL (omit to run in Demo Mode) | No |
-| `N8N_WEBHOOK_SECRET` | `x-webhook-secret` sent to n8n on lead submission | No |
-| `N8N_CALLBACK_SECRET` | `x-callback-secret` checked on `/api/webhooks/n8n/*` | Recommended |
-| `N8N_BASE_URL` / `N8N_API_KEY` | Optional n8n REST API credentials for execution telemetry | No |
-| `APP_URL` | Base callback URL sent to n8n (default `http://127.0.0.1:3000`) | No |
-| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Supabase PostgreSQL credentials (falls back to `.data/db.json`) | No |
+| `ADMIN_PASSWORD` | Yes | Password used to access the admin dashboard |
+| `ADMIN_SESSION_SECRET` | Recommended | HMAC secret for signed admin session cookies |
+| `ADMIN_API_SECRET` | Recommended | Shared secret for `x-admin-secret` API requests |
+| `N8N_WEBHOOK_URL` | No | n8n production webhook URL; enables live processing |
+| `N8N_WEBHOOK_SECRET` | No | Shared secret sent to n8n as `x-webhook-secret` |
+| `N8N_CALLBACK_SECRET` | Recommended | Secret validated on n8n callback requests |
+| `N8N_BASE_URL` | No | n8n REST API base URL |
+| `N8N_API_KEY` | No | n8n REST API key |
+| `N8N_TIMEOUT_MS` | No | Webhook request timeout in milliseconds |
+| `N8N_PROCESSING_TIMEOUT_MS` | No | Maximum lead-processing duration |
+| `APP_URL` | Recommended | Public Next.js base URL sent to n8n |
+| `SUPABASE_URL` | No | Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | No | Supabase service-role key |
 
-### 3. Optional: Supabase Setup
+Keep all secrets server-side. Never expose credentials with `NEXT_PUBLIC_` variables.
 
-Run `supabase/migrations/001_initial_schema.sql` in your Supabase SQL Editor and add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env.local`.
+## Running the Application
 
-### 4. Optional: n8n Workflow Setup
-
-Import `n8n/AI Sales Intelligence & Lead Qualification System (Webhook Connected).json` into n8n and follow [docs/n8n-setup.md](docs/n8n-setup.md) and [docs/n8n-node-reference.md](docs/n8n-node-reference.md).
-
-### 5. Run the App
+### Development
 
 ```bash
-# Development server (binds 0.0.0.0:3000 for local & Docker n8n compatibility)
 npm run dev
+```
 
-# Production build & start
+Open [http://localhost:3000](http://localhost:3000).
+
+### Production
+
+```bash
 npm run build
 npm run start
 ```
 
-Open `http://localhost:3000`.
+The development and production servers listen on `0.0.0.0:3000`.
 
----
+## n8n Integration
 
-## Verification Commands
+1. Start n8n locally or with Docker.
+2. Import:
+
+   `n8n/AI Sales Intelligence & Lead Qualification System (Webhook Connected).json`
+
+3. Configure the required n8n credentials:
+   - AI provider
+   - Google Sheets
+   - Gmail
+   - Telegram
+   - Website reader
+4. Copy the production webhook URL into `N8N_WEBHOOK_URL`.
+5. Set matching callback secrets in Next.js and n8n.
+6. Activate the workflow.
+
+For Docker-based n8n, use `http://host.docker.internal:3000` for callbacks to a Next.js server running on the host.
+
+See [n8n setup guide](docs/n8n-setup.md) and [node reference](docs/n8n-node-reference.md) for detailed instructions.
+
+## Supabase Setup
+
+Supabase is optional for local development. To enable PostgreSQL persistence:
+
+1. Create a Supabase project.
+2. Open the SQL Editor.
+3. Run `supabase/migrations/001_initial_schema.sql`.
+4. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env.local`.
+5. Restart the Next.js server.
+
+If the Supabase variables are absent or incomplete, the application falls back to `.data/db.json`.
+
+## Main Routes
+
+| Route | Access | Purpose |
+| --- | --- | --- |
+| `/` | Public | Agency landing page |
+| `/services` | Public | Service catalog |
+| `/about` | Public | Company overview |
+| `/contact` | Public | Lead submission |
+| `/admin/login` | Public | Administrator sign-in |
+| `/dashboard` | Protected | Executive overview |
+| `/leads` | Protected | Lead search and management |
+| `/analyze` | Protected | Lead submission and processing |
+| `/workflow` | Protected | Workflow stage visualization |
+| `/analytics` | Protected | Conversion and scoring analytics |
+| `/activity` | Protected | Automation and email activity |
+| `/settings` | Protected | Integration and environment status |
+
+## Security
+
+- Admin pages and APIs are protected by `middleware.ts`.
+- Browser sessions use signed, HttpOnly cookies.
+- API automation can use `x-admin-secret` authentication.
+- Lead and callback payloads are validated before processing.
+- Public intake responses do not expose internal scores or raw AI output.
+- n8n callbacks support a shared `x-callback-secret`.
+- Supabase is configured for server-side service-role access.
+- Local fallback data is excluded through `.gitignore`.
+
+## Validation and Testing
+
+Run static checks:
 
 ```bash
 npm run typecheck
 npm run lint
 npm run build
+```
+
+Run the integration test:
+
+```bash
 npm test
 ```
 
-> **Note:** `npm test` runs `tests/callback-integration.test.mjs`, which boots a built Next.js server against an isolated mock n8n listener, so run `npm run build` before `npm test`.
+The test suite starts a mock n8n server and a built Next.js server, then verifies public pages, admin protection, lead submission, and callback handling.
+
+> Build the application before running `npm test`.
+
+## Troubleshooting
+
+### Admin login is unavailable
+
+- Confirm `ADMIN_PASSWORD` is set.
+- Restart Next.js after changing environment variables.
+
+### Public submissions fail
+
+- Configure `N8N_WEBHOOK_URL` for live submissions.
+- Activate the n8n workflow and verify the production webhook URL.
+- Use the admin lead endpoint for Demo Mode without n8n.
+
+### n8n callbacks are rejected
+
+- Match `N8N_CALLBACK_SECRET` in Next.js and the n8n HTTP request nodes.
+- Confirm the callback URL is reachable from n8n.
+- Use `host.docker.internal` when n8n runs in Docker on the same host.
+
+### Data is not persisted
+
+- Supply both Supabase environment variables.
+- Apply `001_initial_schema.sql`.
+- Confirm the service-role key is valid.
+- Otherwise, use `.data/db.json` as the documented local fallback.
